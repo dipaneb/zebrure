@@ -180,8 +180,12 @@ test.describe("quand quelque chose ne va pas", () => {
 
   test("un exemple laissé incomplet est refusé", async ({ tool, page }) => {
     await tool.open("carte.webp");
+    await expect(tool.preview).toHaveAttribute("alt", /carte/);
+    const before = await tool.preview.getAttribute("src");
     await page.getByRole("button", { name: "Banque" }).click();
     await tool.submit.click();
+    // Le message reste une fois l'aperçu mis à jour.
+    await expect(tool.preview).not.toHaveAttribute("src", before ?? "");
     await expect(tool.textError).toHaveText("Remplacez « (nom de la banque) » par le vrai nom.");
     await expect(tool.results).toHaveCount(0);
   });

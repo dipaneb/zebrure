@@ -54,6 +54,13 @@ let running: AbortController | null = null;
 /** Se termine quand tous les fichiers ajoutés sont ouverts ou refusés. */
 let opening: Promise<unknown> = Promise.resolve();
 
+let textErrorFromEngine = false;
+
+function showTextError(message: string, fromEngine = false) {
+  textError.textContent = message;
+  textErrorFromEngine = fromEngine;
+}
+
 const usable = () => items.filter((item) => item.pages > 0);
 const cleanText = () => text.value.trim().replace(/\s+/g, " ");
 const choice = (name: string) => String(new FormData(form).get(name) ?? "");
@@ -70,7 +77,9 @@ const viewer = new Viewer(pool, {
   quality: () => level("quality"),
   isTextError,
   onTextError: (error) => {
-    textError.textContent = error ? explain(error) : "";
+    if (error) showTextError(explain(error), true);
+    // Un aperçu réussi n'efface pas un message qui ne vient pas de lui.
+    else if (textErrorFromEngine) showTextError("");
   },
   onFailure: (key, error) => {
     const item = items.find((other) => other.key === key);
@@ -247,7 +256,7 @@ function setText(value: string, start = value.length, end = value.length) {
 
 function markChanged() {
   invalidateResults();
-  textError.textContent = "";
+  showTextError("");
   counter.textContent = text.value.length > 90 ? `${text.value.length} / ${text.maxLength}` : "";
   const line = `${cleanText() || "Zébrure"}   `;
   const row = line.repeat(Math.ceil(160 / line.length));
@@ -273,7 +282,7 @@ byId("add-date").addEventListener("click", () => {
   }
   const dated = value ? `${value}, ${today}` : today;
   if (dated.length <= text.maxLength) setText(dated);
-  else textError.textContent = "Il n'y a plus la place pour la date : raccourcissez le texte.";
+  else showTextError("Il n'y a plus la place pour la date : raccourcissez le texte.");
 });
 
 // Noms des fichiers
@@ -375,13 +384,13 @@ async function checkReady(): Promise<MarkOptions | null> {
   }
   const mark = currentMark();
   if (!mark) {
-    textError.textContent = "Écrivez le texte à afficher sur le document.";
+    showTextError("Écrivez le texte à afficher sur le document.");
     text.focus();
     return null;
   }
   const forgotten = leftover(mark.text);
   if (forgotten) {
-    textError.textContent = `Remplacez « ${forgotten} » par le vrai nom.`;
+    showTextError(`Remplacez « ${forgotten} » par le vrai nom.`);
     const start = text.value.indexOf(forgotten);
     text.focus();
     text.setSelectionRange(start, start + forgotten.length);
@@ -422,7 +431,7 @@ async function run() {
     if (!outcome.ok) {
       const message = `${labels[index]} : ${explain(outcome.error)}`;
       results.append(create("li", { class: "error", text: message }));
-      if (isTextError(outcome.error)) textError.textContent = explain(outcome.error);
+      if (isTextError(outcome.error)) showTextError(explain(outcome.error));
       return;
     }
     for (const file of outcome.files) {
