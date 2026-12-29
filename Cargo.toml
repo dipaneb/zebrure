@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["crates/zebrure", "crates/zebrure-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+repository = "https://github.com/dipaneb/zebrure"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+panic = "warn"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+
+# Les tests manipulent de grandes images : les dépendances sont optimisées,
+# sans payer la liaison globale du profil release.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.zebrure]
+opt-level = 2

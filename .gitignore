@@ -1,0 +1,6 @@
+target/
+node_modules/
+dist/
+web/src/engine/
+test-results/
+playwright-report/

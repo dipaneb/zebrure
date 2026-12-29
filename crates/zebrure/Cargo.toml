@@ -1,0 +1,19 @@
+[package]
+name = "zebrure"
+description = "Incruste un filigrane dans les pixels d'un PDF ou d'une image."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ab_glyph = "0.2"
+hayro = "0.10"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+jpeg-encoder = "0.7"
+pdf-writer = "0.16"
+tiny-skia = "0.12"
+
+[lints]
+workspace = true
