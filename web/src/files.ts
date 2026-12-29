@@ -35,11 +35,11 @@ async function convertHeic(file: File): Promise<Uint8Array<ArrayBuffer>> {
   }
 }
 
-/** « CNI recto.jpg » devient « CNI recto - filigrane.pdf », sans doublon. */
+/** « CNI recto.jpg » devient « CNI recto-filigrane.pdf », sans doublon. */
 export function outputName(name: string, taken: Set<string>): string {
   const stem = name.replace(/\.[^.]+$/, "") || "document";
-  let candidate = `${stem} - filigrane.pdf`;
-  for (let n = 2; taken.has(candidate); n++) candidate = `${stem} - filigrane (${n}).pdf`;
+  let candidate = `${stem}-filigrane.pdf`;
+  for (let n = 2; taken.has(candidate); n++) candidate = `${stem}-filigrane-${n}.pdf`;
   taken.add(candidate);
   return candidate;
 }

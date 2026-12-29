@@ -29,7 +29,7 @@ test("filigrane un PDF et le télécharge", async ({ page }) => {
   const downloading = page.waitForEvent("download");
   await submit(page).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("bulletin - filigrane.pdf");
+  expect(download.suggestedFilename()).toBe("bulletin-filigrane.pdf");
   const pdf = await content(download);
   expect(pdf.startsWith("%PDF-")).toBe(true);
   expect(pdf.match(/\/DCTDecode/g)).toHaveLength(2);
