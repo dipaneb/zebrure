@@ -7,7 +7,11 @@ use crate::{Error, MAX_TEXT_CHARS};
 
 const FONT: &[u8] = include_bytes!("../assets/AtkinsonHyperlegibleNext-Bold.ttf");
 
-/// Opacité du filigrane.
+/// Présence du filigrane sur la page.
+///
+/// Le contour reste aussi sombre à tous les niveaux : c'est lui qui résiste à
+/// un réglage de contraste. Seuls changent le remplissage, l'épaisseur du trait
+/// et l'espace entre les lignes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Strength {
     Light,
@@ -16,15 +20,28 @@ pub enum Strength {
     Strong,
 }
 
+struct Ink {
+    /// Opacité du remplissage.
+    fill: f32,
+    /// Épaisseur du contour, en fraction de la taille du texte.
+    edge: f32,
+    /// Distance entre deux lignes, en fraction de la taille du texte.
+    pitch: f32,
+}
+
 impl Strength {
-    fn opacity(self) -> f32 {
-        match self {
-            Self::Light => 0.20,
-            Self::Medium => 0.32,
-            Self::Strong => 0.48,
-        }
+    fn ink(self) -> Ink {
+        let (fill, edge, pitch) = match self {
+            Self::Light => (0.08, 0.030, 3.3),
+            Self::Medium => (0.20, 0.034, 2.5),
+            Self::Strong => (0.36, 0.045, 2.1),
+        };
+        Ink { fill, edge, pitch }
     }
 }
+
+/// Opacité du contour, comparable à celle d'un texte imprimé.
+const EDGE_OPACITY: f32 = 0.86;
 
 /// Texte répété en diagonale sur toute la page.
 ///
@@ -99,14 +116,15 @@ impl Watermark {
             if let Some(path) = row.finish() {
                 self.ink(page, &path, size, to_page, &mut rng);
             }
-            v += size * rng.range(2.2, 2.7);
+            v += size * self.strength.ink().pitch * rng.range(0.92, 1.08);
         }
     }
 
     /// Un liseré clair sous une encre sombre : la ligne reste lisible sur une
     /// zone blanche comme sur une photo foncée.
     fn ink(&self, page: &mut Pixmap, path: &Path, size: f32, transform: Transform, rng: &mut Rng) {
-        let opacity = self.strength.opacity() * rng.range(0.88, 1.12);
+        let ink = self.strength.ink();
+        let opacity = ink.fill * rng.range(0.88, 1.12);
         let mut paint = Paint {
             anti_alias: true,
             ..Paint::default()
@@ -116,7 +134,7 @@ impl Watermark {
             line_join: LineJoin::Round,
             ..Stroke::default()
         };
-        paint.set_color(rgba([1.0, 1.0, 1.0], opacity * 0.9));
+        paint.set_color(rgba([1.0, 1.0, 1.0], 0.35));
         page.stroke_path(path, &paint, &stroke, transform, None);
 
         // Gris presque neutre : une couleur franche s'isolerait d'un simple
@@ -125,6 +143,20 @@ impl Watermark {
         let tint = [0, 1, 2].map(|_| grey + rng.range(-0.05, 0.05));
         paint.set_color(rgba(tint, opacity));
         page.fill_path(path, &paint, FillRule::Winding, transform, None);
+
+        // Un filigrane seulement pâle s'efface d'un réglage de contraste, qui
+        // blanchit tout ce qui est plus clair que le texte. Ce contour fin est
+        // aussi sombre qu'un texte imprimé : le même réglage le conserve.
+        let edge = Stroke {
+            width: (size * ink.edge).max(1.2),
+            line_join: LineJoin::Round,
+            ..Stroke::default()
+        };
+        let dark = rng.range(0.02, 0.14);
+        let tint = [0, 1, 2].map(|_| dark + rng.range(-0.02, 0.06));
+        let opacity = EDGE_OPACITY * rng.range(0.96, 1.04);
+        paint.set_color(rgba(tint, opacity));
+        page.stroke_path(path, &paint, &edge, transform, None);
     }
 }
 
