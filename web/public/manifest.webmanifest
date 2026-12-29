@@ -1,0 +1,11 @@
+{
+  "name": "Zébrure",
+  "short_name": "Zébrure",
+  "description": "Ajoutez un filigrane à vos documents, sans les envoyer.",
+  "lang": "fr",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#dce7de",
+  "theme_color": "#dce7de",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

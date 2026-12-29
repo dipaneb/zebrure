@@ -1,9 +1,8 @@
-import init, { Document, Export, Mark } from "./engine/zebrure.js";
-import type { MarkOptions, Request, Response } from "./protocol";
+import init, { Binder, Document, Mark, type Sheet as RawSheet } from "./engine/zebrure.js";
+import type { Bytes, MarkOptions, Request, Response, Results, Sheet } from "./protocol";
 
 const ready = init();
 const documents = new Map<number, Document>();
-let output: Export | null = null;
 
 function find(key: number): Document {
   const found = documents.get(key);
@@ -11,46 +10,42 @@ function find(key: number): Document {
   return found;
 }
 
-function mark({ text, strength, seed }: MarkOptions): Mark {
-  return new Mark(text, strength, seed);
+const createMark = ({ text, strength, size, seed }: MarkOptions) => new Mark(text, strength, size, seed);
+
+function unpack(raw: RawSheet): Sheet {
+  const { widthPx, heightPx, widthPt, heightPt, notices } = raw;
+  const jpeg = raw.jpeg as Bytes;
+  raw.free();
+  return { jpeg, widthPx, heightPx, widthPt, heightPt, notices };
 }
 
-function handle(request: Request): number | Uint8Array<ArrayBuffer> | null {
+function handle(request: Request): Results[keyof Results] {
   switch (request.type) {
     case "open": {
       const opened = new Document(request.bytes);
       documents.set(request.key, opened);
-      return opened.pageCount;
+      return { pages: opened.pageCount, traces: opened.traces };
     }
     case "close":
       documents.get(request.key)?.free();
       documents.delete(request.key);
       return null;
-    case "preview":
-      return find(request.key).preview(
-        request.page,
-        request.longSide,
-        request.mark ? mark(request.mark) : undefined,
-      ) as Uint8Array<ArrayBuffer>;
-    case "export-start":
-      output?.free();
-      output = new Export();
-      return null;
-    case "export-page": {
-      if (!output) throw new Error("no-export");
-      const ink = mark(request.mark);
-      try {
-        output.add(find(request.key), request.page, ink);
-      } finally {
-        ink.free();
-      }
-      return null;
+    case "preview": {
+      const mark = request.mark ? createMark(request.mark) : undefined;
+      return unpack(find(request.key).preview(request.page, request.longSide, mark));
     }
-    case "export-finish": {
-      if (!output) throw new Error("no-export");
-      const finished = output;
-      output = null;
-      return finished.finish() as Uint8Array<ArrayBuffer>;
+    case "stamp": {
+      const mark = createMark(request.mark);
+      try {
+        return unpack(find(request.key).stamp(request.page, mark, request.quality));
+      } finally {
+        mark.free();
+      }
+    }
+    case "bind": {
+      const binder = new Binder();
+      for (const s of request.sheets) binder.add(s.jpeg, s.widthPx, s.heightPx, s.widthPt, s.heightPt);
+      return binder.finish() as Bytes;
     }
   }
 }
@@ -75,11 +70,14 @@ self.addEventListener("message", async ({ data }: MessageEvent<Request>) => {
     self.postMessage(response);
     return;
   }
+  const transfer: Transferable[] = [];
   try {
-    response = { ok: true, value: handle(data) };
+    const value = handle(data);
+    if (value instanceof Uint8Array) transfer.push(value.buffer);
+    else if (value && "jpeg" in value) transfer.push(value.jpeg.buffer);
+    response = { ok: true, value };
   } catch (error) {
     response = describe(error);
   }
-  const transfer = response.ok && response.value instanceof Uint8Array ? [response.value.buffer] : [];
   self.postMessage(response, { transfer });
 });

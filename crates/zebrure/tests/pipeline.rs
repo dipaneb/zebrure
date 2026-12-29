@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use image::{GenericImageView, Rgba};
-use zebrure::{Error, Page, PdfBuilder, Source, Strength, Watermark};
+use zebrure::{Error, Page, PdfBuilder, Quality, Source, Strength, Watermark};
 
 macro_rules! fixture {
     ($name:literal) => {
@@ -16,10 +16,10 @@ fn mark() -> Watermark {
 }
 
 fn export(bytes: Vec<u8>) -> Vec<u8> {
-    let mut source = Source::open(bytes).unwrap();
+    let source = Source::open(bytes).unwrap();
     let mut pdf = PdfBuilder::new();
     for index in 0..source.page_count() {
-        pdf.push(&source.stamp(index, &mark()).unwrap());
+        pdf.push(&source.stamp(index, &mark(), Quality::Standard).unwrap());
     }
     pdf.finish().unwrap()
 }
@@ -45,7 +45,7 @@ fn pdf_aplati_page_a_page() {
     let result = export(fixture!("bulletin.pdf"));
     let mut reopened = Source::open(result.clone()).unwrap();
     assert_eq!(reopened.page_count(), 2);
-    let page = reopened.preview(1, 800, None).unwrap();
+    let page = reopened.preview(1, 800, None).unwrap().0;
     assert!((page.width_pt - 595.3).abs() < 1.0 && (page.height_pt - 841.9).abs() < 1.0);
     // Une image par page et aucune police : le texte n'existe plus que
     // sous forme de pixels.
@@ -78,8 +78,8 @@ fn aucune_metadonnee_ne_survit() {
 #[test]
 fn le_filigrane_est_dans_les_pixels() {
     let mut source = Source::open(fixture!("bulletin.pdf")).unwrap();
-    let plain = source.preview(0, 1000, None).unwrap();
-    let marked = source.preview(0, 1000, Some(&mark())).unwrap();
+    let plain = source.preview(0, 1000, None).unwrap().0;
+    let marked = source.preview(0, 1000, Some(&mark())).unwrap().0;
     let (a, b) = (
         image::load_from_memory(&plain.jpeg).unwrap().to_luma8(),
         image::load_from_memory(&marked.jpeg).unwrap().to_luma8(),
@@ -95,8 +95,8 @@ fn le_filigrane_est_dans_les_pixels() {
 
 #[test]
 fn respecte_la_rotation_des_pdf() {
-    let mut source = Source::open(fixture!("tourne.pdf")).unwrap();
-    let page = source.stamp(0, &mark()).unwrap();
+    let source = Source::open(fixture!("tourne.pdf")).unwrap();
+    let page = source.stamp(0, &mark(), Quality::Standard).unwrap();
     assert!(page.width_pt > page.height_pt);
     assert!(page.width_px > page.height_px);
 }
@@ -104,7 +104,7 @@ fn respecte_la_rotation_des_pdf() {
 #[test]
 fn redresse_les_photos() {
     let mut source = Source::open(fixture!("photo-couchee.jpg")).unwrap();
-    let page = source.preview(0, 900, None).unwrap();
+    let page = source.preview(0, 900, None).unwrap().0;
     assert!(page.height_px > page.width_px);
     // Le repère rouge, en haut à gauche du fichier, passe en haut à droite.
     let Rgba([r, g, _, _]) = pixel(&page, 0.97, 0.02);
@@ -114,7 +114,7 @@ fn redresse_les_photos() {
 #[test]
 fn la_transparence_devient_blanche() {
     let mut source = Source::open(fixture!("transparent.png")).unwrap();
-    let page = source.preview(0, 900, None).unwrap();
+    let page = source.preview(0, 900, None).unwrap().0;
     let Rgba([r, g, b, _]) = pixel(&page, 0.95, 0.92);
     assert!(r > 245 && g > 245 && b > 245, "{r} {g} {b}");
 }
@@ -157,8 +157,11 @@ fn refuse_une_image_demesuree_sans_la_decoder() {
 
 #[test]
 fn page_inexistante_et_export_vide() {
-    let mut source = Source::open(fixture!("carte.webp")).unwrap();
-    assert_eq!(source.stamp(1, &mark()).err(), Some(Error::PageCount(1)));
+    let source = Source::open(fixture!("carte.webp")).unwrap();
+    assert_eq!(
+        source.stamp(1, &mark(), Quality::Standard).err(),
+        Some(Error::PageCount(1))
+    );
     assert_eq!(PdfBuilder::new().finish().err(), Some(Error::PageCount(0)));
 }
 

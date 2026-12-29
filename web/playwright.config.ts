@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: "e2e",
   forbidOnly: Boolean(process.env.CI),
   // Servi dans un sous-dossier, comme sur GitHub Pages.
-  use: { baseURL: "http://localhost:4173/zebrure/", trace: "retain-on-failure" },
+  // Le service worker masquerait les requêtes aux tests ; un test dédié le réactive.
+  use: { serviceWorkers: "block", baseURL: "http://localhost:4173/zebrure/", trace: "retain-on-failure" },
   webServer: {
     command: "npm run preview",
     url: "http://localhost:4173/zebrure/",

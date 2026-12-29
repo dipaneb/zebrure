@@ -6,14 +6,17 @@
 //! objet qu'un éditeur de PDF pourrait supprimer.
 
 mod error;
+mod metadata;
 mod output;
+mod photo;
 mod source;
 mod watermark;
 
 pub use error::Error;
-pub use output::{Page, PdfBuilder};
-pub use source::Source;
-pub use watermark::{Strength, Watermark};
+pub use metadata::Trace;
+pub use output::{Page, PdfBuilder, Quality};
+pub use source::{Notice, Source};
+pub use watermark::{Strength, TextSize, Watermark};
 
 /// Nombre maximal de pages acceptées dans un document.
 pub const MAX_PAGES: usize = 200;

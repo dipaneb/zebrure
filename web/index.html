@@ -7,120 +7,247 @@
     <meta name="theme-color" content="#dce7de" />
     <meta
       name="description"
-      content="Ajoutez un filigrane à vos pièces d'identité et justificatifs avant de les envoyer. Les fichiers restent sur votre appareil."
+      content="Ajoutez un filigrane à vos pièces d'identité et justificatifs avant de les envoyer. PDF, JPG, HEIC. Les fichiers restent sur votre appareil."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Zébrure : un filigrane sur vos documents" />
+    <meta
+      property="og:description"
+      content="Marquez vos documents avant de les envoyer. Rien ne quitte votre appareil."
     />
     <title>Zébrure : un filigrane sur vos documents</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/src/styles.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main class="tool">
-      <form class="panel" id="form" novalidate>
-        <header>
-          <p class="wordmark">Zébrure</p>
-          <h1>Marquez vos documents avant de les envoyer.</h1>
-          <p class="promise">
-            Tout se passe dans votre navigateur. Vos fichiers ne sont envoyés nulle part.
-          </p>
-        </header>
+    <a class="skip" href="#form">Aller à l'outil</a>
+    <header class="masthead">
+      <p class="wordmark">Zébrure</p>
+      <nav aria-label="Aide">
+        <a href="#ecrire">Quoi écrire</a>
+        <a href="#resistance">Ce qui résiste</a>
+        <a href="#confidentialite">Confidentialité</a>
+      </nav>
+    </header>
 
-        <section class="field" aria-labelledby="files-title">
-          <h2 id="files-title">Documents</h2>
-          <ul class="files" id="files"></ul>
-          <input
-            class="visually-hidden"
-            type="file"
-            id="picker"
-            multiple
-            accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"
-            aria-describedby="formats"
-          />
-          <label class="button secondary" for="picker" id="picker-label">Choisir des fichiers</label>
-          <p class="hint" id="formats">PDF, JPG, PNG, WebP. Jusqu'à 100 Mo et 200 pages par fichier.</p>
-        </section>
-
-        <div class="field">
-          <label class="title" for="text">Texte du filigrane</label>
-          <textarea
-            id="text"
-            rows="2"
-            maxlength="120"
-            autocomplete="off"
-            placeholder="Dossier de location, agence Dupont"
-            aria-describedby="text-hint text-error"
-          ></textarea>
-          <p class="hint" id="text-hint">
-            Dites à qui et pour quoi : la copie ne pourra pas servir ailleurs sans que cela se voie.
-          </p>
-          <p class="error" id="text-error" role="alert"></p>
-          <button class="link" type="button" id="add-date">Ajouter la date du jour</button>
-        </div>
-
-        <fieldset class="field">
-          <legend class="title">Intensité</legend>
-          <div class="segments">
-            <label><input type="radio" name="strength" value="0" /><span>Discrète</span></label>
-            <label><input type="radio" name="strength" value="1" checked /><span>Normale</span></label>
-            <label><input type="radio" name="strength" value="2" /><span>Forte</span></label>
+    <main>
+      <div class="tool">
+        <form class="panel" id="form" novalidate>
+          <div>
+            <h1>Marquez vos documents avant de les envoyer.</h1>
+            <p class="promise">
+              Tout se passe dans votre navigateur. Vos fichiers ne sont envoyés nulle part.
+            </p>
           </div>
-        </fieldset>
 
-        <label class="check" id="merge-row" hidden>
-          <input type="checkbox" id="merge" />
-          <span>Tout réunir dans un seul PDF</span>
-        </label>
+          <section class="field" aria-labelledby="files-title">
+            <h2 id="files-title">Documents</h2>
+            <ol class="files" id="files"></ol>
+            <div class="row">
+              <input
+                class="visually-hidden"
+                type="file"
+                id="picker"
+                multiple
+                accept="application/pdf,image/*,.pdf,.heic,.heif"
+                aria-describedby="formats"
+              />
+              <label class="button secondary" for="picker" id="picker-label">Choisir des fichiers</label>
+              <button class="link" type="button" id="clear" hidden>Tout retirer</button>
+            </div>
+            <p class="hint" id="formats">
+              PDF, JPG, PNG, HEIC (iPhone), WebP, TIFF. Jusqu'à 100 Mo et 200 pages par fichier.
+            </p>
+          </section>
 
-        <div class="action">
-          <button class="button" type="submit" id="submit">Ajouter le filigrane</button>
-          <progress id="progress" hidden aria-label="Progression"></progress>
-          <p class="status" id="status" role="status"></p>
-          <ul class="results" id="results"></ul>
+          <div class="field">
+            <label class="title" for="text">Texte du filigrane</label>
+            <div class="chips" id="templates" role="group" aria-label="Exemples de textes"></div>
+            <textarea
+              id="text"
+              rows="2"
+              maxlength="120"
+              autocomplete="off"
+              placeholder="Dossier de location, agence Dupont"
+              aria-describedby="text-hint text-error"
+            ></textarea>
+            <p class="error" id="text-error" role="alert"></p>
+            <p class="hint" id="text-hint">
+              Dites à qui et pour quoi, pour que la copie ne puisse pas servir ailleurs sans que cela
+              se voie. <span id="counter"></span>
+            </p>
+            <button class="link" type="button" id="add-date">Ajouter la date du jour</button>
+          </div>
+
+          <fieldset class="field">
+            <legend class="title">Intensité</legend>
+            <div class="segments">
+              <label><input type="radio" name="strength" value="0" /><span>Discrète</span></label>
+              <label><input type="radio" name="strength" value="1" checked /><span>Normale</span></label>
+              <label><input type="radio" name="strength" value="2" /><span>Forte</span></label>
+            </div>
+          </fieldset>
+
+          <label class="check" id="merge-row" hidden>
+            <input type="checkbox" id="merge" />
+            <span>Tout réunir dans un seul PDF, dans l'ordre de la liste</span>
+          </label>
+
+          <details class="advanced">
+            <summary>Options avancées</summary>
+            <div class="advanced-body">
+              <fieldset class="field">
+                <legend class="title">Taille du texte</legend>
+                <div class="segments">
+                  <label><input type="radio" name="size" value="0" /><span>Petite</span></label>
+                  <label><input type="radio" name="size" value="1" checked /><span>Moyenne</span></label>
+                  <label><input type="radio" name="size" value="2" /><span>Grande</span></label>
+                </div>
+              </fieldset>
+              <fieldset class="field">
+                <legend class="title">Qualité</legend>
+                <div class="segments">
+                  <label><input type="radio" name="quality" value="0" /><span>Légère</span></label>
+                  <label><input type="radio" name="quality" value="1" checked /><span>Standard</span></label>
+                  <label><input type="radio" name="quality" value="2" /><span>Haute</span></label>
+                </div>
+                <p class="hint">Choisissez Légère si un site refuse vos fichiers trop lourds.</p>
+              </fieldset>
+              <fieldset class="field">
+                <legend class="title">Format du résultat</legend>
+                <div class="segments">
+                  <label><input type="radio" name="format" value="pdf" checked /><span>PDF</span></label>
+                  <label><input type="radio" name="format" value="jpg" /><span>Images JPG</span></label>
+                </div>
+              </fieldset>
+              <section class="field" id="naming" aria-labelledby="naming-title" hidden>
+                <h2 id="naming-title">Noms des fichiers</h2>
+                <div class="field" id="pattern-row">
+                  <label for="pattern">Modèle appliqué à tous</label>
+                  <input
+                    type="text"
+                    id="pattern"
+                    value="{nom}-filigrane"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-describedby="pattern-hint"
+                  />
+                  <p class="hint" id="pattern-hint">
+                    {nom} reprend le nom d'origine, {n} la position dans la liste, {date} la date du
+                    jour. Vous pouvez aussi changer chaque nom ci-dessous.
+                  </p>
+                </div>
+                <ol class="names" id="names"></ol>
+                <div class="field" id="merged-name-row" hidden>
+                  <label for="merged-name">Nom du PDF réuni</label>
+                  <input type="text" id="merged-name" placeholder="documents-filigrane" autocomplete="off" />
+                </div>
+              </section>
+            </div>
+          </details>
+
+          <div class="action">
+            <button class="button" type="submit" id="submit">Ajouter le filigrane</button>
+            <button class="button secondary" type="button" id="cancel" hidden>Interrompre</button>
+            <progress id="progress" hidden aria-label="Progression"></progress>
+            <p class="status" id="status" role="status"></p>
+            <a class="button" id="download-all" hidden>Tout télécharger (ZIP)</a>
+          </div>
+          <ol class="results" id="results" aria-label="Fichiers prêts"></ol>
+        </form>
+
+        <section class="desk" aria-label="Aperçu">
+          <div class="stage">
+            <label class="sheet blank" id="blank" for="picker">
+              <span class="stripes" id="stripes" aria-hidden="true"></span>
+              <span class="invite">Déposez vos documents ici<br />ou cliquez pour les choisir</span>
+            </label>
+            <div class="preview" id="preview" hidden>
+              <div class="viewbar">
+                <button class="icon" type="button" id="previous" aria-label="Page précédente">←</button>
+                <p id="preview-caption"></p>
+                <button class="icon" type="button" id="next" aria-label="Page suivante">→</button>
+                <button class="toggle" type="button" id="compare" aria-pressed="false">Voir l'original</button>
+                <button class="toggle" type="button" id="enlarge">Agrandir</button>
+              </div>
+              <p class="notice" id="preview-notice" role="status"></p>
+              <img class="sheet" id="preview-image" alt="" />
+              <div class="strip" id="strip" role="group" aria-label="Toutes les pages"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="guide" id="ecrire">
+        <h2>Quoi écrire dans le filigrane</h2>
+        <div class="prose">
+          <p>
+            Un bon filigrane rend la copie inutilisable pour quelqu'un d'autre. Il répond à trois
+            questions : pour quoi, à qui, quand.
+          </p>
+          <ul class="examples">
+            <li><b>Dossier de location, agence Dupont, 12/03/2027</b> Un autre bailleur ou une banque verra que la copie ne lui était pas destinée.</li>
+            <li><b>Ouverture de compte, Banque Exemple, 12/03/2027</b> Le nom de l'organisme compte plus que le mot « copie ».</li>
+            <li><b>Vente entre particuliers, M. Martin, 12/03/2027</b> Utile quand un acheteur inconnu demande une pièce d'identité.</li>
+          </ul>
+          <p>
+            Évitez « Confidentiel » ou « Copie » seuls : ils n'empêchent personne de réutiliser le
+            document. N'ajoutez pas non plus d'information que le destinataire n'a pas déjà.
+          </p>
         </div>
-      </form>
+      </section>
 
-      <section class="desk" aria-label="Aperçu">
-        <label class="sheet blank" id="blank" for="picker">
-          <span class="stripes" id="stripes" aria-hidden="true"></span>
-          <span class="invite">Déposez vos documents ici<br />ou cliquez pour les choisir</span>
-        </label>
-        <figure class="preview" id="preview" hidden>
-          <img class="sheet" id="preview-image" alt="" />
-          <figcaption>
-            <button class="pager" type="button" id="previous" aria-label="Page précédente">←</button>
-            <span id="preview-caption"></span>
-            <button class="pager" type="button" id="next" aria-label="Page suivante">→</button>
-          </figcaption>
-        </figure>
+      <section class="guide" id="resistance">
+        <h2>Comment on retire un filigrane, et ce qui résiste</h2>
+        <div class="prose">
+          <dl class="attacks">
+            <div>
+              <dt>Supprimer le calque du PDF</dt>
+              <dd><strong>Bloqué.</strong> Le texte est fondu dans l'image de la page. Il n'y a ni calque, ni historique, ni version d'origine dans le fichier.</dd>
+            </div>
+            <div>
+              <dt>Pousser le contraste</dt>
+              <dd><strong>Bloqué sur du texte imprimé.</strong> Le contour du filigrane est aussi sombre que l'encre du document : l'effacer efface aussi le document.</dd>
+            </div>
+            <div>
+              <dt>Isoler une couleur</dt>
+              <dd><strong>Bloqué.</strong> Le filigrane est presque gris et sa teinte varie à chaque ligne.</dd>
+            </div>
+            <div>
+              <dt>Comparer plusieurs pages</dt>
+              <dd><strong>Très gêné.</strong> Angle, espacement et ondulation changent à chaque page et à chaque visite : il n'y a pas de motif commun à soustraire.</dd>
+            </div>
+            <div>
+              <dt>Retoucher à la main ou avec une IA</dt>
+              <dd><strong>Possible.</strong> Aucun filigrane visible ne l'empêche. Une intensité forte rend la retouche plus longue et ses traces plus visibles.</dd>
+            </div>
+          </dl>
+          <p>
+            Le filigrane décourage donc la réutilisation sans la rendre impossible. N'envoyez que les
+            pièces vraiment demandées, et seulement à quelqu'un dont vous avez vérifié l'identité.
+          </p>
+        </div>
+      </section>
+
+      <section class="guide" id="confidentialite">
+        <h2>Vos fichiers restent chez vous</h2>
+        <div class="prose">
+          <p>
+            Zébrure n'a pas de serveur de traitement, pas de compte et pas de mesure d'audience. Pour
+            le vérifier, ouvrez cette page, coupez votre connexion, puis filigranez un document : tout
+            fonctionne encore.
+          </p>
+          <p>
+            Le résultat ne contient que des images des pages. L'auteur, les dates, la position GPS et
+            le modèle du téléphone présents dans l'original n'y sont pas recopiés. En contrepartie, le
+            texte ne peut plus être sélectionné ni lu par un lecteur d'écran.
+          </p>
+        </div>
       </section>
     </main>
-
-    <section class="notes">
-      <div>
-        <h2>Ce que le filigrane change</h2>
-        <p>
-          Une copie marquée « Dossier de location, agence Dupont » est difficile à réutiliser pour
-          ouvrir un compte ou signer un crédit à votre nom. Le texte traverse toute la page et fait
-          partie de l'image : il ne s'enlève pas en modifiant le PDF.
-        </p>
-      </div>
-      <div>
-        <h2>Ce qu'il ne garantit pas</h2>
-        <p>
-          Quelqu'un de déterminé peut retoucher une image. Le filigrane décourage la réutilisation,
-          il ne la rend pas impossible, et il ne prouve pas qu'un document est authentique.
-          N'envoyez que les pièces vraiment demandées.
-        </p>
-      </div>
-      <div>
-        <h2>Ce que contient le PDF obtenu</h2>
-        <p>
-          Des images des pages, et rien d'autre : l'auteur, la date et la position GPS du fichier
-          d'origine disparaissent. Le texte ne peut plus être sélectionné ni lu par un lecteur
-          d'écran.
-        </p>
-      </div>
-    </section>
 
     <footer>
       <p>
@@ -128,5 +255,15 @@
         <a href="https://github.com/dipaneb/zebrure" rel="noreferrer">Voir le code</a>
       </p>
     </footer>
+
+    <dialog id="zoom" aria-label="Page agrandie">
+      <form method="dialog" class="zoom-bar">
+        <p id="zoom-status" role="status"></p>
+        <button class="button">Fermer</button>
+      </form>
+      <div class="zoom-body" tabindex="0" role="region" aria-label="Page à taille réelle">
+        <img id="zoom-image" alt="" hidden />
+      </div>
+    </dialog>
   </body>
 </html>

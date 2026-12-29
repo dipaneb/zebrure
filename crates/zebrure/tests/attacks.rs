@@ -16,7 +16,8 @@ fn render(index: usize, strength: Option<Strength>, seed: u64) -> RgbImage {
     let page = Source::open(bytes)
         .unwrap()
         .preview(index, SIDE, mark.as_ref())
-        .unwrap();
+        .unwrap()
+        .0;
     image::load_from_memory(&page.jpeg).unwrap().to_rgb8()
 }
 

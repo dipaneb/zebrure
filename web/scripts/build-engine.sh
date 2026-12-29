@@ -11,7 +11,8 @@ if [ "$found" != "$wanted" ]; then
   exit 1
 fi
 
-cargo build --locked --release --target wasm32-unknown-unknown -p zebrure-wasm
+# SIMD : pris en charge par tous les navigateurs depuis 2023.
+RUSTFLAGS="-C target-feature=+simd128" cargo build --locked --release --target wasm32-unknown-unknown -p zebrure-wasm
 rm -rf web/src/engine
 wasm-bindgen --target web --out-dir web/src/engine --out-name zebrure \
   target/wasm32-unknown-unknown/release/zebrure_wasm.wasm
@@ -20,5 +21,5 @@ wasm-bindgen --target web --out-dir web/src/engine --out-name zebrure \
 web/node_modules/.bin/wasm-opt -O3 --strip-producers \
   --enable-bulk-memory --enable-bulk-memory-opt --enable-mutable-globals \
   --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types \
-  --enable-multivalue --enable-call-indirect-overlong \
+  --enable-simd --enable-multivalue --enable-call-indirect-overlong \
   web/src/engine/zebrure_bg.wasm -o web/src/engine/zebrure_bg.wasm

@@ -4,7 +4,44 @@ use tiny_skia::Pixmap;
 
 use crate::Error;
 
-const JPEG_QUALITY: u8 = 85;
+/// Compromis entre finesse et poids du fichier produit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Quality {
+    /// Pour les formulaires qui limitent la taille des pièces jointes.
+    Compact,
+    #[default]
+    Standard,
+    /// Pour l'impression ou les petits caractères.
+    High,
+}
+
+impl Quality {
+    pub(crate) fn dpi(self) -> f32 {
+        match self {
+            Self::Compact => 120.0,
+            Self::Standard => 200.0,
+            Self::High => 300.0,
+        }
+    }
+
+    /// Bornes du grand côté d'une page, en pixels : assez pour qu'une petite
+    /// carte reste nette, pas assez pour épuiser la mémoire du navigateur.
+    pub(crate) fn long_side(self) -> (f32, f32) {
+        match self {
+            Self::Compact => (1100.0, 1800.0),
+            Self::Standard => (1600.0, 3300.0),
+            Self::High => (2400.0, 4200.0),
+        }
+    }
+
+    fn jpeg(self) -> u8 {
+        match self {
+            Self::Compact => 68,
+            Self::Standard => 85,
+            Self::High => 92,
+        }
+    }
+}
 
 /// Une page aplatie : une image JPEG et sa taille d'impression.
 pub struct Page {
@@ -16,11 +53,16 @@ pub struct Page {
 }
 
 impl Page {
-    pub(crate) fn encode(pixels: &Pixmap, width_pt: f32, height_pt: f32) -> Result<Self, Error> {
+    pub(crate) fn encode(
+        pixels: &Pixmap,
+        width_pt: f32,
+        height_pt: f32,
+        quality: Quality,
+    ) -> Result<Self, Error> {
         let width_px = u16::try_from(pixels.width()).map_err(|_| Error::PageSize)?;
         let height_px = u16::try_from(pixels.height()).map_err(|_| Error::PageSize)?;
         let mut jpeg = Vec::new();
-        Encoder::new(&mut jpeg, JPEG_QUALITY)
+        Encoder::new(&mut jpeg, quality.jpeg())
             .encode(pixels.data(), width_px, height_px, ColorType::Rgba)
             .map_err(|_| Error::PageSize)?;
         Ok(Self {

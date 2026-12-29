@@ -40,6 +40,26 @@ impl Strength {
     }
 }
 
+/// Taille des lettres.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TextSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl TextSize {
+    /// Taille du texte rapportée à celle de la page.
+    fn ratio(self) -> f32 {
+        match self {
+            Self::Small => 1.0 / 42.0,
+            Self::Medium => 1.0 / 31.0,
+            Self::Large => 1.0 / 22.0,
+        }
+    }
+}
+
 /// Opacité du contour, comparable à celle d'un texte imprimé.
 const EDGE_OPACITY: f32 = 0.86;
 
@@ -52,6 +72,7 @@ const EDGE_OPACITY: f32 = 0.86;
 pub struct Watermark {
     text: String,
     strength: Strength,
+    size: TextSize,
     seed: u64,
 }
 
@@ -77,8 +98,14 @@ impl Watermark {
         Ok(Self {
             text,
             strength,
+            size: TextSize::default(),
             seed,
         })
+    }
+
+    pub fn with_size(mut self, size: TextSize) -> Self {
+        self.size = size;
+        self
     }
 
     /// Fond le filigrane dans les pixels de la page.
@@ -86,7 +113,7 @@ impl Watermark {
         let font = font();
         let mut rng = Rng(self.seed ^ page_index.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let (width, height) = (page.width() as f32, page.height() as f32);
-        let size = (width * height).sqrt() / 31.0;
+        let size = (width * height).sqrt() * self.size.ratio();
         let line = Line::layout(&font, &self.text, size);
 
         let angle = -(height.atan2(width).to_degrees().clamp(28.0, 42.0) + rng.range(-3.0, 3.0));
@@ -148,7 +175,8 @@ impl Watermark {
         // blanchit tout ce qui est plus clair que le texte. Ce contour fin est
         // aussi sombre qu'un texte imprimé : le même réglage le conserve.
         let edge = Stroke {
-            width: (size * ink.edge).max(1.2),
+            // Jamais sous 1,2 pixel à l'export ; plus fin seulement en vignette.
+            width: (size * ink.edge).max((size * 0.05).min(1.2)),
             line_join: LineJoin::Round,
             ..Stroke::default()
         };

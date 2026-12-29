@@ -18,6 +18,8 @@ pub enum Error {
     PageSize,
     /// L'image dépasse [`crate::MAX_IMAGE_PIXELS`].
     ImageTooLarge,
+    /// Un TIFF de plusieurs pages : n'en garder qu'une serait une perte muette.
+    MultiPageTiff,
     /// Le texte du filigrane est vide.
     EmptyText,
     /// Le texte dépasse [`crate::MAX_TEXT_CHARS`] caractères.
@@ -35,6 +37,7 @@ impl Error {
             Self::PageCount(_) => "page-count",
             Self::PageSize => "page-size",
             Self::ImageTooLarge => "image-too-large",
+            Self::MultiPageTiff => "multi-page-tiff",
             Self::EmptyText => "empty-text",
             Self::TextTooLong => "text-too-long",
             Self::UnsupportedCharacters(_) => "unsupported-characters",
